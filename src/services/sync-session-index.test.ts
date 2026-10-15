@@ -43,6 +43,29 @@ describe("syncSessionIndex", () => {
     expect(indexedTitles(database)).toEqual(["about bots", "about layout"]);
   });
 
+  it("stores what the user wrote and what Claude replied for search", () => {
+    const root = mkdtempSync(path.join(tmpdir(), "deja-projects-"));
+    mkdirSync(path.join(root, "desk"));
+    writeFileSync(
+      path.join(root, "desk", "one.jsonl"),
+      [
+        { cwd: "/p/desk", message: { content: "a text file on the desktop" }, type: "user" },
+        { message: { content: [{ text: "I created todo.txt", type: "text" }] }, type: "assistant" },
+      ]
+        .map((line) => JSON.stringify(line))
+        .join("\n"),
+    );
+
+    const database = openSessionIndex(":memory:");
+
+    syncSessionIndex(database, root);
+
+    expect(database.prepare("select body, replies from transcripts").get()).toEqual({
+      body: "a text file on the desktop",
+      replies: "I created todo.txt",
+    });
+  });
+
   it("skips files whose modification time did not change", () => {
     const root = mkdtempSync(path.join(tmpdir(), "deja-projects-"));
     writeTranscript(root, { project: "bot", sessionId: "one" }, "about bots");

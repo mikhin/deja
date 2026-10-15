@@ -10,10 +10,11 @@ import type { SessionHit } from "#src/types/session.ts";
 const SHORTEST_PREFIX = 3;
 const TITLE_WEIGHT = 10;
 const BODY_WEIGHT = 1;
+const REPLIES_WEIGHT = 0.2;
 
 const SEARCH = `
   select t.sessionId sessionId, s.cwd cwd, s.title title, s.modifiedAt modifiedAt,
-    bm25(transcripts, 0, ${String(TITLE_WEIGHT)}, ${String(BODY_WEIGHT)}) score
+    bm25(transcripts, 0, ${String(TITLE_WEIGHT)}, ${String(BODY_WEIGHT)}, ${String(REPLIES_WEIGHT)}) score
   from transcripts t join sessions s using(sessionId)
   where transcripts match ? order by score, s.modifiedAt desc limit ?
 `;

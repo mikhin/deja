@@ -24,7 +24,21 @@ describe("parseSessionFile", () => {
     expect(parseSessionFile(file)).toEqual({
       body: "why are the answers empty",
       cwd: "/p/bot",
+      replies: "",
       title: "Watchdog",
+    });
+  });
+
+  it("keeps Claude's replies apart from what the user wrote", () => {
+    const file = transcript([
+      { cwd: "/p", message: { content: "a plain text file on the desktop" }, type: "user" },
+      { message: { content: [{ text: "I created todo.txt", type: "text" }] }, type: "assistant" },
+      { message: { content: [{ text: "Three lines in it", type: "text" }] }, type: "assistant" },
+    ]);
+
+    expect(parseSessionFile(file)).toMatchObject({
+      body: "a plain text file on the desktop",
+      replies: "I created todo.txt\nThree lines in it",
     });
   });
 

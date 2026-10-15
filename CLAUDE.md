@@ -39,8 +39,11 @@ Services return exact shares (`summarizePicks`); the formatter turns them into p
 ## Domain
 
 - **transcript** — `~/.claude/projects/<project>/<sessionId>.jsonl`, appended to while a session runs
-- Only what the user typed is indexed: hook, skill and `<command-name>` text is dropped, while the
+- What the user typed goes into `body`: hook, skill and `<command-name>` text is dropped, while the
   arguments of a slash command are kept
+- What Claude wrote back goes into `replies`, weighted below `body`: only `text` blocks of the main
+  chain; tool calls, tool results, thinking and subagents stay out — a file name Claude picked is
+  findable, a file Claude merely read is not
 - **trigram** matches substrings, so the query must be shorter than the text: `result` finds
   "results", `results` does not find "result" — hence shortening letter by letter
 - Shorten the word that has other forms in the corpus (its document count grows), never the longest

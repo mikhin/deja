@@ -1,6 +1,7 @@
 export type SessionContent = {
   body: string;
   cwd: string;
+  replies: string;
   title: string;
 };
 

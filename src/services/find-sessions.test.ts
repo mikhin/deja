@@ -4,15 +4,15 @@ import { describe, expect, it } from "vitest";
 import { findSessions } from "#src/services/find-sessions.ts";
 import { openSessionIndex } from "#src/services/open-session-index.ts";
 
-type Seed = { body: string; sessionId: string; title: string };
+type Seed = { body: string; replies?: string; sessionId: string; title: string };
 
 const indexOf = (rows: Seed[]): DatabaseSync => {
   const database = openSessionIndex(":memory:");
-  const rememberTranscript = database.prepare("insert into transcripts values(?, ?, ?)");
+  const rememberTranscript = database.prepare("insert into transcripts values(?, ?, ?, ?)");
   const rememberSession = database.prepare("insert into sessions values(?, ?, ?, ?)");
 
   for (const [index, row] of rows.entries()) {
-    rememberTranscript.run(row.sessionId, row.title, row.body);
+    rememberTranscript.run(row.sessionId, row.title, row.body, row.replies ?? "");
     rememberSession.run(row.sessionId, "/p", row.title, index);
   }
 
@@ -106,5 +106,35 @@ describe("findSessions", () => {
     const found = findSessions(database, '"done"', 5);
 
     expect(found.hits.map((hit) => hit.sessionId)).toEqual(["quoted"]);
+  });
+});
+
+describe("findSessions over Claude's replies", () => {
+  it("finds a word that only Claude's reply mentions", () => {
+    const database = indexOf([
+      {
+        body: "a plain text file on the desktop",
+        replies: "I created todo.txt",
+        sessionId: "todo",
+        title: "Widgets",
+      },
+      { body: "a honey cake", sessionId: "cake", title: "Honey" },
+    ]);
+
+    expect(findSessions(database, "todo.txt", 5).hits.map((hit) => hit.sessionId)).toEqual([
+      "todo",
+    ]);
+  });
+
+  it("ranks the user's own word above the same word in a newer Claude reply", () => {
+    const database = indexOf([
+      { body: "run stryker", replies: "done", sessionId: "typed", title: "Mutants" },
+      { body: "done", replies: "run stryker", sessionId: "replied", title: "Mutants" },
+    ]);
+
+    expect(findSessions(database, "stryker", 5).hits.map((hit) => hit.sessionId)).toEqual([
+      "typed",
+      "replied",
+    ]);
   });
 });

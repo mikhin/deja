@@ -53,7 +53,7 @@ function reindex(statements: Statements, transcript: Transcript): void {
 
   statements.rememberSession.run(sessionId, content.cwd, content.title, modifiedAt);
 
-  statements.rememberTranscript.run(sessionId, content.title, content.body);
+  statements.rememberTranscript.run(sessionId, content.title, content.body, content.replies);
 }
 
 function statementsOf(database: DatabaseSync): Statements {
@@ -61,6 +61,6 @@ function statementsOf(database: DatabaseSync): Statements {
     forgetSession: database.prepare("delete from sessions where sessionId = ?"),
     forgetTranscript: database.prepare("delete from transcripts where sessionId = ?"),
     rememberSession: database.prepare("insert into sessions values(?, ?, ?, ?)"),
-    rememberTranscript: database.prepare("insert into transcripts values(?, ?, ?)"),
+    rememberTranscript: database.prepare("insert into transcripts values(?, ?, ?, ?)"),
   };
 }

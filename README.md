@@ -14,7 +14,8 @@ deja --reindex        # rebuild the index
 ```
 
 The index is SQLite FTS5 (`tokenize='trigram'`) over the messages you wrote in
-`~/.claude/projects`, kept in `~/.cache/deja`. It refreshes itself by mtime:
+`~/.claude/projects` and the text Claude wrote back to you (tool calls and their output
+excluded; your own words rank higher), kept in `~/.cache/deja`. It refreshes itself by mtime:
 4 s for a full build, 0.1 s for a normal run. When the schema changes, the index is rebuilt.
 
 Search is lexical. A word is shortened to a prefix the corpus actually contains
