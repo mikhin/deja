@@ -12,7 +12,7 @@ import { readPicks } from "#src/services/read-picks.ts";
 import { summarizePicks } from "#src/services/summarize-picks.ts";
 import { syncSessionIndex } from "#src/services/sync-session-index.ts";
 
-function run(): never {
+function run(): number {
   mkdirSync(CACHE, { recursive: true });
 
   const args = process.argv.slice(2);
@@ -26,7 +26,7 @@ function run(): never {
       corrected ? `noted: "${corrected.query}" opened the wrong one` : "nothing to correct",
     );
 
-    process.exit(0);
+    return 0;
   }
 
   if (flags.has("--stats")) {
@@ -34,7 +34,7 @@ function run(): never {
 
     console.log(formatPickSummary(summarizePicks(picks)));
 
-    process.exit(0);
+    return 0;
   }
 
   const database = openSessionIndex(INDEX_FILE);
@@ -43,14 +43,14 @@ function run(): never {
   if (flags.has("--reindex")) {
     console.log(`reindexed sessions: ${String(changed)}`);
 
-    process.exit(0);
+    return 0;
   }
 
   const listOnly = flags.has("-l") || flags.has("--list");
 
-  if (query) resumeMatching(database, query, listOnly);
+  if (query) return resumeMatching(database, query, listOnly);
 
-  resumeRecent(database, listOnly);
+  return resumeRecent(database, listOnly);
 }
 
-run();
+process.exitCode = run();

@@ -5,7 +5,9 @@ A CLI that opens the past Claude Code session you talked about.
 ## Architecture
 
 - Logic in `/services`, one exported function per file; `/formatters` render, `/cli` runs the process
-- `/cli` and `src/main.ts` are excluded from coverage: they only print, `process.exit` and `spawnSync`
+- `/cli` and `src/main.ts` are excluded from coverage: they only print and `spawnSync`
+- A command returns its exit code and `main.ts` sets `process.exitCode`; `process.exit` can hang
+  Node 24 for good (nodejs/node#67596), so the lint bans it
 - Functional style, no classes
 - Imports go through `#src/*.ts` (Node subpath imports, mapped to `dist/*.js`): Node refuses to
   strip types under `node_modules`, so the binary is `dist/main.js`, built by `pnpm build` on

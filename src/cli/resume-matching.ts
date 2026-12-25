@@ -1,5 +1,4 @@
 import type { DatabaseSync } from "node:sqlite";
-import process from "node:process";
 
 import { chooseSession, FZF_MISSING } from "#src/cli/choose-session.ts";
 import { openSession } from "#src/cli/open-session.ts";
@@ -12,7 +11,7 @@ import { splitQueryTerms } from "#src/services/split-query-terms.ts";
 const CANDIDATES = 20;
 const FAILURE = 1;
 
-export function resumeMatching(database: DatabaseSync, query: string, listOnly: boolean): never {
+export function resumeMatching(database: DatabaseSync, query: string, listOnly: boolean): number {
   const { hits, terms } = findSessions(database, query, CANDIDATES);
   const counted = { termsKept: terms.length, termsTyped: splitQueryTerms(query).length };
 
@@ -21,7 +20,7 @@ export function resumeMatching(database: DatabaseSync, query: string, listOnly: 
 
     console.error(`nothing about "${query}"`);
 
-    process.exit(FAILURE);
+    return FAILURE;
   }
 
   if (counted.termsKept < counted.termsTyped) {
@@ -33,7 +32,7 @@ export function resumeMatching(database: DatabaseSync, query: string, listOnly: 
   if (listOnly) {
     printSessions(listed);
 
-    process.exit(0);
+    return 0;
   }
 
   const only = listed.length === 1 ? listed[0] : undefined;
@@ -41,7 +40,7 @@ export function resumeMatching(database: DatabaseSync, query: string, listOnly: 
   if (only) {
     recordPick(query, "auto", { ...counted, listPosition: 1 });
 
-    openSession(only);
+    return openSession(only);
   }
 
   const chosen = chooseSession(listed);
@@ -49,16 +48,16 @@ export function resumeMatching(database: DatabaseSync, query: string, listOnly: 
   if (chosen === FZF_MISSING) {
     printSessions(listed);
 
-    process.exit(0);
+    return 0;
   }
 
   if (!chosen) {
     recordPick(query, "abandoned", counted);
 
-    process.exit(FAILURE);
+    return FAILURE;
   }
 
   recordPick(query, "picked", { ...counted, listPosition: listed.indexOf(chosen) + 1 });
 
-  openSession(chosen);
+  return openSession(chosen);
 }

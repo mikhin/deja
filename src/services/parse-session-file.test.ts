@@ -1,9 +1,12 @@
-import { mkdtempSync, writeFileSync } from "node:fs";
+import { closeSync, mkdtempSync, openSync, writeFileSync, writeSync } from "node:fs";
 import { tmpdir } from "node:os";
 import path from "node:path";
 import { describe, expect, it } from "vitest";
 
 import { parseSessionFile } from "#src/services/parse-session-file.ts";
+
+const LONGEST_STRING = 0x1f_ff_ff_e8;
+const MEGABYTE = 1_048_576;
 
 const transcript = (lines: unknown[]): string => {
   const directory = mkdtempSync(path.join(tmpdir(), "deja-"));
@@ -66,6 +69,23 @@ describe("parseSessionFile", () => {
     );
 
     expect(parseSessionFile(file)?.body).toBe("a real message");
+  });
+
+  it("reads a transcript longer than the longest string Node can hold", () => {
+    const directory = mkdtempSync(path.join(tmpdir(), "deja-"));
+    const file = path.join(directory, "sparse.jsonl");
+    const first = JSON.stringify({ message: { content: "the first" }, type: "user" });
+    const last = JSON.stringify({ message: { content: "the last" }, type: "user" });
+    const descriptor = openSync(file, "w");
+
+    writeSync(descriptor, `${first}\n`);
+
+    for (let at = MEGABYTE; at <= LONGEST_STRING; at += MEGABYTE) writeSync(descriptor, "\n", at);
+
+    writeSync(descriptor, `\n${last}`, LONGEST_STRING);
+    closeSync(descriptor);
+
+    expect(parseSessionFile(file)?.body).toBe("the first\nthe last");
   });
 
   it("leaves the working directory empty when the transcript never names one", () => {

@@ -1,5 +1,4 @@
 import type { DatabaseSync } from "node:sqlite";
-import process from "node:process";
 
 import { chooseSession, FZF_MISSING } from "#src/cli/choose-session.ts";
 import { openSession } from "#src/cli/open-session.ts";
@@ -8,7 +7,7 @@ import type { SessionHit } from "#src/types/session.ts";
 
 const RECENT_SESSIONS = 30;
 
-export function resumeRecent(database: DatabaseSync, listOnly: boolean): never {
+export function resumeRecent(database: DatabaseSync, listOnly: boolean): number {
   const recent = database
     .prepare(
       `select sessionId, cwd, title, modifiedAt, 0 score from sessions
@@ -19,7 +18,7 @@ export function resumeRecent(database: DatabaseSync, listOnly: boolean): never {
   if (listOnly) {
     printSessions(recent);
 
-    process.exit(0);
+    return 0;
   }
 
   const chosen = chooseSession(recent);
@@ -27,10 +26,8 @@ export function resumeRecent(database: DatabaseSync, listOnly: boolean): never {
   if (chosen === FZF_MISSING) {
     printSessions(recent);
 
-    process.exit(0);
+    return 0;
   }
 
-  if (!chosen) process.exit(0);
-
-  openSession(chosen);
+  return chosen ? openSession(chosen) : 0;
 }

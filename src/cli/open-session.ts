@@ -7,7 +7,7 @@ import type { SessionHit } from "#src/types/session.ts";
 
 const MISSING_DIRECTORY = 1;
 
-export function openSession(hit: SessionHit): never {
+export function openSession(hit: SessionHit): number {
   console.error(`→ ${hit.title}  (${formatHomeRelativePath(hit.cwd, homedir())})`);
 
   try {
@@ -15,10 +15,10 @@ export function openSession(hit: SessionHit): never {
   } catch {
     console.error(`its directory is gone, resume it yourself: claude --resume ${hit.sessionId}`);
 
-    process.exit(MISSING_DIRECTORY);
+    return MISSING_DIRECTORY;
   }
 
   const claude = spawnSync("claude", ["--resume", hit.sessionId], { stdio: "inherit" });
 
-  process.exit(claude.status ?? 0);
+  return claude.status ?? 0;
 }
